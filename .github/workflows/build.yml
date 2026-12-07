@@ -1,0 +1,38 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: unzip -q blackholeevent.zip -d project
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+      - name: Build plugin
+        working-directory: project
+        run: gradle build --no-daemon
+      - name: Show pack SHA-1
+        run: |
+          echo "Pack SHA-1: $(sha1sum project/pack/BlackHolePack.zip | cut -d' ' -f1)" >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlackHoleEvent-jar
+          path: project/build/libs/*.jar
+      - name: Publish release (direct download links)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          files: |
+            project/build/libs/*.jar
+            project/pack/BlackHolePack.zip
